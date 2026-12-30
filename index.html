@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>TaskFlow | My Daily Tasks</title>
+
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            
+            }
+
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+                background: #f6f5ef;
+                color: #283b2b;
+                min-height: 100vh;
+                padding: 40px 20px;
+            }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .header {
+            margin-bottom: 35px;
+        
+        }
+        
+        .logo {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #62785b;
+            margin-bottom: 35px;
+        }
+
+        h1 {
+            font-size: 42px;
+            margin-bottom: 10px;
+        
+        }
+
+        .subtitle {
+            color: #7b8177;
+            line-height: 1.6;
+        }
+
+        .task-card {
+            background: white;
+            padding: 28px;
+            border-radius: 20px;
+            box-shadow: 0 8px 30px #283b2d0a;
+
+        }
+
+        .task-card h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 14px;
+            border: 1px solid #e3e5dc;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #62785b;
+
+        }
+        
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 13px 18px;
+            background: #405b43;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #304632;
+
+
+        }
+
+        .task-list {
+            list-style: none;
+
+        }
+
+        .task-list li {
+             display: flex;
+             align-items: center;
+             gap: 12px;
+             padding: 16px 0;
+             border-bottom: 1px solid #eff0ea;
+        }
+
+        .task-list li:last-child {
+            border-bottom: none;
+        }
+
+        .task-list li span {
+            flex: 1;
+            overflow-wrap: anywhere;
+        }
+
+        .task-list li.completed span {
+            text-decoration: line-through;
+            color: #9a9e95;
+        }
+
+        .task-list input[type="checkbox"] {
+            flex: none;
+            width: 17px;
+            height: 17px;
+            accent-color: #405b43;
+        }
+
+        .delete-btn {
+            background: #f3eee8;
+            color: #795d49;
+            padding: 8px 11px;
+
+        }
+
+        .delete-btn:hover {
+            background: #e9ddd1;
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .filters button {
+            background: #eff0ea;
+            color: #405b43;
+            padding: 8px 14px;
+        }
+
+        .filters button.active {
+            background: #405b43;
+            color: white;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 25px 0;
+            color: #92968d;
+        }
+
+        .footer {
+            margin-top: 25px;
+            text-align: center;
+            color: #92968d;
+            font-size: 12px;
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 34px;
+            }
+
+            .task-card {
+                padding: 20px;
+
+            }
+
+            .input-row {
+                flex-direction: column;
+            }
+        }
+        </style>
+    </head>
+
+    <body> 
+        <main class="container">
+            <header class="header">
+                <p class="logo">TASKFLOW</p>
+                <h1>My Daily Tasks</h1>
+                <p class="subtitle">
+                    A little progress every day adds up to big results.
+
+                </p>
+            </header>
+
+            <section class="task-card">
+                <h2 id="counter">My tasks</h2>
+
+                <form class="input-row" id="task-form">
+                    <input
+                    type="text"
+                    id="task-input"
+                    placeholder="What needs to get done?"
+                    autocomplete="off"
+                    required
+                    >
+                    <button type="submit">Add task</button>
+                </form>
+                
+                <div class="filters">
+                    <button type="button" class="active" data-filter="all">All</button>
+                    <button type="button" data-filter="active">Active</button>
+                    <button type="button" data-filter="done">Done</button>
+                </div>
+
+                <ul class="task-list" id="task-list"></ul>
+                <p class="empty" id="empty-message">No tasks yet. Start small</p>
+
+            </section>
+
+            <p class="footer">Made by meer. TaskFlow</p>
+        </main>
+
+        <script>
+            const form = document.getElementById("task-form");
+            const input = document.getElementById("task-input");
+            const list = document.getElementById("task-list");
+            const emptyMessage = document.getElementById("empty-message");
+            const counter = document.getElementById("counter");
+            const filterButtons = document.querySelectorAll(".filters button");
+
+            // Load saved tasks (or start with an empty list)
+            let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+            let currentFilter = "all";
+
+            function saveTasks() {
+                localStorage.setItem("tasks", JSON.stringify(tasks));
+            }
+
+            // Draw the tasks on the page
+            function renderTasks() {
+                list.innerHTML = "";
+
+                const visible = tasks.filter(function(task) {
+                    if (currentFilter === "active") return !task.done;
+                    if (currentFilter === "done") return task.done;
+                    return true;
+                });
+
+                visible.forEach(function(task) {
+                    const item = document.createElement("li");
+                    const checkbox = document.createElement("input");
+                    const text = document.createElement("span");
+                    const deleteButton = document.createElement("button");
+
+                    checkbox.type = "checkbox";
+                    checkbox.checked = task.done;
+                    text.textContent = task.text;
+                    deleteButton.type = "button";
+                    deleteButton.textContent = "Delete";
+                    deleteButton.className = "delete-btn";
+                    item.classList.toggle("completed", task.done);
+
+                    checkbox.addEventListener("change", function() {
+                        task.done = checkbox.checked;
+                        saveTasks();
+                        renderTasks();
+                    });
+
+                    deleteButton.addEventListener("click", function() {
+                        tasks = tasks.filter(function(t) { return t !== task; });
+                        saveTasks();
+                        renderTasks();
+                    });
+
+                    item.append(checkbox, text, deleteButton);
+                    list.appendChild(item);
+                });
+
+                const left = tasks.filter(function(t) { return !t.done; }).length;
+                counter.textContent = "My tasks (" + left + " left)";
+                emptyMessage.hidden = visible.length > 0;
+                emptyMessage.textContent = tasks.length === 0 ? "No tasks yet. Start small" : "Nothing here";
+            }
+
+            form.addEventListener("submit", function(event) {
+                event.preventDefault();
+                const taskText = input.value.trim();
+                if (taskText === "") return;
+
+                tasks.push({ text: taskText, done: false });
+                saveTasks();
+                renderTasks();
+                input.value = "";
+                input.focus();
+            });
+
+            filterButtons.forEach(function(button) {
+                button.addEventListener("click", function() {
+                    currentFilter = button.dataset.filter;
+                    filterButtons.forEach(function(b) {
+                        b.classList.toggle("active", b === button);
+                    });
+                    renderTasks();
+                });
+            });
+
+            renderTasks();
+        </script>
+    </body>
+</html>
